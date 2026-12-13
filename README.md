@@ -30,6 +30,28 @@ uv run --locked streamlit run app.py
 
 Open <http://127.0.0.1:8501>. Type `note Review the release checklist`. Before approval no note exists. Click **Approve**, then enter `notes` and approve the read to see it. Inspect `.sahayak/notes/` in your editor. Try `book 2030-04-02T10:00+02:00 | 30 | Checklist review` and decline it: the decision survives a restart and no event is created.
 
+## Offline Markdown note walkthrough
+
+Use Command mode in the local desk from the quickstart. This example uses only
+an invented note and needs no model, connector or account.
+
+1. Enter `note Project A: review the sample checklist`. Inspect the proposed
+   note and its **This device** destination. Before approval, no Markdown file
+   is written.
+2. Click **Approve**. The result names the saved file as `notes/<id>.md`.
+   Open that file under `.sahayak/notes/` in your editor. If you set
+   `SAHAYAK_HOME`, use its `notes/` directory instead.
+3. Replace its contents with `Project A: sample checklist reviewed.` and save
+   the file as UTF-8 Markdown. Keep the filename and `.md` extension.
+4. Return to the desk, enter `notes`, inspect the read proposal, and click
+   **Approve** again. The result includes `Project A: sample checklist reviewed.`
+   because the desk reads the saved file, including edits made outside the app.
+
+Declining the initial note proposal writes no note. After an external edit,
+submit a fresh `notes` request; an earlier action-log result is a record of that
+read, not a live preview. Use synthetic content when sharing a walkthrough and
+keep your data directory private.
+
 ## Configuration and privacy
 
 **Local by default.** The server binds to loopback; the command-mode quickstart sends no documents, notes or requests to an external model. Keep the app on your own machine: it is not an authenticated multi-user server. Run from the repository directory to pick up its Streamlit settings. Data in `.sahayak/` is not encrypted; use an encrypted disk and restrict access to the OS account. The queue database retains reviewed payloads and tool results, including any mail headers you chose to read.
