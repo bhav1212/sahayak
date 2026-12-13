@@ -221,3 +221,19 @@ def test_broken_search_is_logged_without_leaking_query(desk, monkeypatch):
     row = desk.rows()[0]
     assert row["state"] == "failed" and "fake-private-query" not in row["result"]
     assert json.loads(row["fields"])["text"] == "private query"
+
+
+def test_reminders_use_instants_and_preserve_edited_files(tmp_path):
+    folder = tmp_path / "reminders"
+    folder.mkdir()
+    files = {
+        "a.md": "Due: unknown\n\nCheck date",
+        "b.md": "Due: 2030-04-02T08:00-04:00\n\nLater",
+        "z.md": "Due: 2030-04-02T09:00+02:00\n\n**Earlier**",
+    }
+    for name, text in files.items():
+        (folder / name).write_bytes(text.encode())
+    result = services.execute(tmp_path, parse("reminders"), "test")
+    assert result == "\n\n".join(files[k] for k in ("z.md", "b.md", "a.md"))
+    for name, text in files.items():
+        assert (folder / name).read_bytes() == text.encode()

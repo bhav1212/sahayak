@@ -174,6 +174,19 @@ def mail_tool(home: Path, action: Action, key: str) -> str:
         return "\n".join(rows) or "No messages."
 
 
+def reminder_order(text: str) -> tuple[bool, datetime]:
+    header = text.partition("\n")[0]
+    if header.startswith("Due:"):
+        try:
+            due = datetime.fromisoformat(header[4:].strip())
+            if due.tzinfo is not None:
+                return False, due.astimezone(UTC)
+        except (ValueError, OverflowError):
+            pass
+    # Keep hand-edited reminders with missing or invalid dates visible at the end.
+    return True, datetime.max.replace(tzinfo=UTC)
+
+
 def execute(home: Path, action: Action, key: str) -> str:
     if action.kind in {"calendar", "book"}:
         return calendar_tool(home, action, key)
@@ -202,11 +215,11 @@ def execute(home: Path, action: Action, key: str) -> str:
             text = f"Due: {action.fields['when']}\n\n{text}"
         target.write_text(text + "\n", encoding="utf-8")
         return f"Saved {folder.name}/{target.name}"
-    return (
-        "\n\n".join(
-            p.read_text(encoding="utf-8").strip()
-            for p in sorted(folder.glob("*.md"))
-            if not p.is_symlink()
-        )
-        or f"No {folder.name} yet."
-    )
+    entries = [
+        p.read_text(encoding="utf-8").strip()
+        for p in sorted(folder.glob("*.md"))
+        if not p.is_symlink()
+    ]
+    if action.kind == "reminders":
+        entries.sort(key=reminder_order)
+    return "\n\n".join(entries) or f"No {folder.name} yet."
