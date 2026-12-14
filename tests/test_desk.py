@@ -221,3 +221,29 @@ def test_broken_search_is_logged_without_leaking_query(desk, monkeypatch):
     row = desk.rows()[0]
     assert row["state"] == "failed" and "fake-private-query" not in row["result"]
     assert json.loads(row["fields"])["text"] == "private query"
+
+
+def test_action_summary_omits_private_fields_and_pending_actions():
+    import csv
+    import io
+
+    from sahayak.desk import action_summary
+
+    row = dict(
+        created="2030-04-02 09:00:00",
+        kind="draft",
+        state="rejected",
+        target="person@example.org",
+        fields="private body",
+        result="tool output",
+        reason="private reason",
+        id="private id",
+    )
+    records = [row, dict(row, state="pending"), dict(row, state="done", kind="note")]
+    header = ["Created (UTC)", "Action", "Decision"]
+    assert list(csv.reader(io.StringIO(action_summary(records)))) == [
+        header,
+        [row["created"], "draft", "rejected"],
+        [row["created"], "note", "done"],
+    ]
+    assert list(csv.reader(io.StringIO(action_summary([])))) == [header]

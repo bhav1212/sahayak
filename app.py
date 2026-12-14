@@ -6,7 +6,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from sahayak.actions import HELP, DeskError, parse
-from sahayak.desk import Desk
+from sahayak.desk import Desk, action_summary
 from sahayak.planner import plan
 
 load_dotenv()
@@ -61,6 +61,13 @@ st.subheader("Action log")
 history = [r for r in rows if r["state"] != "pending"]
 if not history:
     st.caption("Decisions and tool results appear here.")
+if history:
+    st.download_button(
+        "Download action summary (CSV)",
+        action_summary(history),
+        "actions.csv",
+        mime="text/csv",
+    )
 for row in history[:50]:
     with st.expander(
         f"{row['kind'].capitalize()} / {row['state']} / {row['created']} UTC"

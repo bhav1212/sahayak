@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import csv
 import imaplib
+import io
 import json
 import sqlite3
 from contextlib import closing
@@ -13,6 +15,17 @@ from defusedxml.common import DefusedXmlException
 
 from .actions import Action, DeskError
 from .services import destination, execute
+
+
+def action_summary(history):
+    """Export only the three public fields from the local action log."""
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow(["Created (UTC)", "Action", "Decision"])
+    for row in history:
+        if row["state"] != "pending":
+            writer.writerow([row["created"], row["kind"], row["state"]])
+    return stream.getvalue()
 
 
 class Desk:
